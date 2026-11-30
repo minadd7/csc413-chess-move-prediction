@@ -19,7 +19,7 @@ def row_to_moves(row):
 
 def load_real_splits(data_dir=DATA_DIR):
     data_dir = Path(data_dir)
-    vocab = json.load(open(data_dir/"vocab.json"))
+    vocab = json.loads((data_dir / "vocab.json").read_text())
 
     assert vocab["pad_id"] == PAD_ID and vocab["bos_id"] == BOS_ID
 
