@@ -17,10 +17,15 @@ from torch.utils.data import DataLoader
 
 from batching import IGNORE_INDEX, GameDataset, collate
 from dummy_data import load_dummy_splits
-from real_data import load_real_splits
+from models.baseline import RecurrentBaseline
 from models.transformer import ChessTransformer, count_parameters
+from real_data import load_real_splits
 
 ROOT = Path(__file__).resolve().parent.parent
+
+# Hidden sizes that give the 2-layer LSTM/GRU about the same number of parameters
+# as the default transformer (~5.78M with the real vocab), so the comparison is fair.
+RNN_HIDDEN_DIM = {"lstm": 552, "gru": 632}
 
 
 def topk_correct(logits, targets, k):
@@ -90,6 +95,11 @@ def build_model(args, vocab_size):
     if args.model == "transformer":
         return ChessTransformer(vocab_size=vocab_size, max_len=args.max_len, d_model=args.d_model,
                                 n_heads=args.n_heads, n_layers=args.n_layers, dropout=args.dropout)
+    if args.model in RNN_HIDDEN_DIM:
+        # the embedding size is shared with the transformer (--d-model)
+        hidden_dim = args.hidden_dim or RNN_HIDDEN_DIM[args.model]
+        return RecurrentBaseline(vocab_size=vocab_size, embed_dim=args.d_model, hidden_dim=hidden_dim,
+                                 num_layers=args.rnn_layers, dropout=args.dropout, cell=args.model)
     raise ValueError(f"unknown model '{args.model}'")
 
 
@@ -118,6 +128,8 @@ def parse_args(argv=None):
     p.add_argument("--d-model", type=int, default=256)
     p.add_argument("--n-heads", type=int, default=8)
     p.add_argument("--n-layers", type=int, default=6)
+    p.add_argument("--hidden-dim", type=int, default=0, help="lstm/gru only; 0 = size-matched default")
+    p.add_argument("--rnn-layers", type=int, default=2, help="lstm/gru only")
     p.add_argument("--dropout", type=float, default=0.1)
     p.add_argument("--epochs", type=int, default=10)
     p.add_argument("--batch-size", type=int, default=64)

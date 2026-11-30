@@ -3,11 +3,15 @@
 Run from the repo root: ``python -m pytest tests``
 """
 
+import csv
+
 import pytest
 import torch
 import torch.nn.functional as F
 
-from src.models.baseline import RecurrentBaseline, count_parameters
+from models.baseline import RecurrentBaseline, count_parameters
+from models.transformer import ChessTransformer
+from train import build_model, main, parse_args
 
 VOCAB = 1899  # matches data/processed/vocab.json (1,897 moves + PAD + BOS)
 PAD, BOS = 0, 1
@@ -63,10 +67,13 @@ def test_bad_cell_rejected():
         RecurrentBaseline(VOCAB, cell="rnn")
 
 
-def test_parameter_count_default_size():
-    """Default size is ~5M parameters; change it to sit within ±20% of the transformer."""
-    n = count_parameters(RecurrentBaseline(VOCAB))
-    assert 4_000_000 < n < 6_500_000
+@pytest.mark.parametrize("cell", ["lstm", "gru"])
+def test_size_matches_transformer(cell):
+    """With train.py's defaults, the baseline is within 5% of the transformer's size."""
+    rnn = count_parameters(build_model(parse_args(["--model", cell]), VOCAB))
+    transformer = count_parameters(build_model(parse_args(["--model", "transformer"]), VOCAB))
+    assert isinstance(build_model(parse_args([]), VOCAB), ChessTransformer)
+    assert abs(rnn - transformer) / transformer < 0.05
 
 
 @pytest.mark.parametrize("cell", ["lstm", "gru"])
@@ -85,3 +92,15 @@ def test_overfits_one_batch(cell):
         if loss.item() < 0.1:
             break
     assert loss.item() < 0.1
+
+
+def test_training_loop_learns_dummy_pattern(tmp_path):
+    """The shared training loop runs end to end with the baseline."""
+    main(["--data", "dummy", "--model", "lstm", "--epochs", "5", "--d-model", "64",
+          "--hidden-dim", "128", "--lr", "3e-3", "--warmup-steps", "20", "--batch-size", "32",
+          "--device", "cpu", "--run-name", "test", "--out-dir", str(tmp_path)])
+
+    with open(tmp_path / "results" / "metrics" / "test.csv") as f:
+        rows = list(csv.DictReader(f))
+    assert float(rows[-1]["val_top1"]) > 0.9
+    assert (tmp_path / "checkpoints" / "test.pt").exists()
