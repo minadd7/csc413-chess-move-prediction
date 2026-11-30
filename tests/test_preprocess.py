@@ -10,7 +10,7 @@ import pytest
 import zstandard
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-import preprocess as pp  # noqa: E402
+import preprocess as pp
 
 
 def random_game_movetext(rng, n_plies, bad_move=False):
@@ -83,10 +83,10 @@ def test_filter_keeps_only_matching_games(raw_dir, tmp_path):
     pp.run_filter(raw_dir, interim, workers=2)
     kept = []
     for f in sorted(interim.glob("*.jsonl")):
-        kept += [json.loads(line) for line in open(f)]
+        kept += [json.loads(line) for line in f.read_text().splitlines()]
     sites = sorted(g["site"].split("/")[-1] for g in kept)
     assert sites == ["g000001", "g000002", "g000003"]
-    stats = json.load(open(interim / "filter_stats.json"))
+    stats = json.loads((interim / "filter_stats.json").read_text())
     assert stats["total"] == 15 and stats["kept"] == 3
     assert stats["rejected_rating_range"] == 3
     assert stats["rejected_time_control"] == 3
@@ -102,7 +102,7 @@ def test_uci_moves_replay_legally(raw_dir, tmp_path):
     interim = tmp_path / "interim"
     pp.run_filter(raw_dir, interim, workers=1)
     for f in interim.glob("*.jsonl"):
-        for line in open(f):
+        for line in f.read_text().splitlines():
             g = json.loads(line)
             board = chess.Board()
             for uci in g["moves"]:
@@ -137,7 +137,7 @@ def test_build_split_vocab_and_encoding(tmp_path):
     assert train.shape[1] == 16 and train.dtype == np.int64
     assert (train[:, 0] == pp.BOS_ID).all()
     # every game starts with BOS
-    vocab = json.load(open(out / "vocab.json"))
+    vocab = json.loads((out / "vocab.json").read_text())
     assert vocab["vocab_size"] == len(vocab["move_to_id"]) + 2
     assert train.max() < vocab["vocab_size"]
     # PAD only appears as trailing padding

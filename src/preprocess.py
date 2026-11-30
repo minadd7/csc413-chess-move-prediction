@@ -15,11 +15,11 @@ import sys
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+
 import chess
 import chess.pgn
 import numpy as np
 import zstandard
-
 
 # Filter settings (from our proposal)
 # ---------------------------------------------------------------------------

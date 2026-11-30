@@ -5,7 +5,7 @@ tokens [B, T] -> logits [B, T, vocab_size]. Padding has to be on the right
 """
 
 import torch
-import torch.nn as nn
+from torch import nn
 
 
 class ChessTransformer(nn.Module):
