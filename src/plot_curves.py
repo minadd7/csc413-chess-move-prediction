@@ -1,6 +1,6 @@
 """Plot the training curve and compare tuning runs from results/metrics/*.csv.
 
-python src/plot_curves.py              # curve for the run with the lowest val loss
+python src/plot_curves.py              # curve for the transformer run with the lowest val loss
 python src/plot_curves.py --run base   # curve for a specific run
 """
 
@@ -58,23 +58,44 @@ def plot_curve(run, name, out_path):
     plt.close(fig)
 
 
-def plot_tuning(runs, best, out_path):
-    # dot plot of each run's best val loss, best run on top
-    names = sorted(runs, key=lambda n: min(runs[n]["val_loss"]), reverse=True)
-    losses = [min(runs[n]["val_loss"]) for n in names]
+def model_of(name):
+    # run names start with the model for the baselines, e.g. lstm-lr3e-3-wd01
+    for prefix in ("lstm", "gru"):
+        if name.startswith(prefix + "-"):
+            return prefix.upper()
+    return "Transformer"
 
-    fig, ax = plt.subplots(figsize=(7, 0.5 * len(names) + 1.2))
-    for y, (n, loss) in enumerate(zip(names, losses)):
-        color = BLUE if n == best else GRAY
-        ax.plot([min(losses) - 0.1, loss], [y, y], color=color, lw=1, alpha=0.5)
-        ax.scatter(loss, y, color=color, s=60, zorder=3)
-        ax.text(loss + 0.015, y, f"{loss:.3f}", va="center", fontsize=9)
 
-    ax.set_yticks(range(len(names)), names)
-    ax.set_xlim(min(losses) - 0.1, max(losses) + 0.12)
-    ax.set(xlabel="best validation loss (lower is better)", title="Hyperparameter tuning")
-    tidy(ax)
-    ax.grid(axis="y", visible=False)
+def plot_tuning(runs, out_path):
+    # one dot plot per model of each run's best val loss, best run on top
+    groups = {}
+    for n in runs:
+        groups.setdefault(model_of(n), []).append(n)
+    order = sorted(groups, key=lambda g: g != "Transformer")
+    losses = [min(r["val_loss"]) for r in runs.values()]
+    lo, hi = min(losses) - 0.1, max(losses) + 0.12
+
+    fig, axes = plt.subplots(len(order), 1, sharex=True, squeeze=False,
+                             figsize=(7, 0.45 * len(runs) + 0.9 * len(order) + 0.6),
+                             gridspec_kw={"height_ratios": [len(groups[g]) + 0.6 for g in order]})
+    for ax, g in zip(axes[:, 0], order):
+        names = sorted(groups[g], key=lambda n: min(runs[n]["val_loss"]), reverse=True)
+        for y, n in enumerate(names):
+            loss = min(runs[n]["val_loss"])
+            color = BLUE if n == names[-1] else GRAY
+            ax.plot([lo, loss], [y, y], color=color, lw=1, alpha=0.5)
+            ax.scatter(loss, y, color=color, s=60, zorder=3)
+            ax.text(loss + 0.015, y, f"{loss:.3f}", va="center", fontsize=9)
+        labels = [n if g == "Transformer" else n.removeprefix(g.lower() + "-") for n in names]
+        ax.set_yticks(range(len(names)), labels)
+        ax.set_ylim(-0.6, len(names) - 0.4)
+        ax.set_title(g, loc="left", fontsize=10)
+        tidy(ax)
+        ax.grid(axis="y", visible=False)
+
+    axes[-1, 0].set_xlim(lo, hi)
+    axes[-1, 0].set_xlabel("best validation loss (lower is better)")
+    fig.suptitle("Hyperparameter tuning")
     fig.tight_layout()
     fig.savefig(out_path, dpi=200)
     plt.close(fig)
@@ -92,18 +113,19 @@ def main():
         run = read_run(path)
         if run:
             runs[path.stem] = run
-    best = min(runs, key=lambda n: min(runs[n]["val_loss"]))
-    name = args.run or best
+    # default curve: the best transformer run
+    transformer_runs = [n for n in runs if model_of(n) == "Transformer"] or list(runs)
+    name = args.run or min(transformer_runs, key=lambda n: min(runs[n]["val_loss"]))
 
-    for n in sorted(runs, key=lambda n: min(runs[n]["val_loss"])):
+    for n in sorted(runs, key=lambda n: (model_of(n) != "Transformer", min(runs[n]["val_loss"]))):
         r, i = runs[n], best_epoch(runs[n])
-        print(f"{n:14s} epoch {int(r['epoch'][i]):2d} | val {r['val_loss'][i]:.4f} | "
+        print(f"{n:18s} epoch {int(r['epoch'][i]):2d} | val {r['val_loss'][i]:.4f} | "
               f"top1 {r['val_top1'][i]:.2%} | top3 {r['val_top3'][i]:.2%}")
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     plot_curve(runs[name], name, out_dir / f"curve_{name}.png")
-    plot_tuning(runs, best, out_dir / "tuning.png")
+    plot_tuning(runs, out_dir / "tuning.png")
     print(f"saved figures to {out_dir}")
 
 
