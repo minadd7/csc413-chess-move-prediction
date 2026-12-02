@@ -1,6 +1,6 @@
 """Score a saved checkpoint on the test set and pull out example predictions.
 
-python src/evaluate.py --ckpt checkpoints/lr3e-3-wd01.pt
+python src/evaluate.py --ckpt checkpoints/lr3e-3-wd02.pt
 """
 
 import argparse
