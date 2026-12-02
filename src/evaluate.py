@@ -49,6 +49,33 @@ def collect_positions(model, games, max_len, batch_size, device, min_ply):
     return positions
 
 
+@torch.no_grad()
+def legal_accuracy(model, games, max_len, batch_size, device, move_to_id, id_to_move):
+    """Top-1/top-3 after removing moves that are illegal in the position (the played move is always legal)"""
+    loader = DataLoader(GameDataset(games, max_len), batch_size=batch_size, collate_fn=collate)
+    top1 = top3 = illegal_top1 = n = 0
+    
+    for x, y in loader:
+        logits = model(x.to(device)).cpu()
+        for b in range(len(x)):
+            board = chess.Board()
+            for t in range(y.size(1)):
+                actual = int(y[b, t])
+                if actual == IGNORE_INDEX:
+                    break
+
+                legal = torch.tensor([move_to_id[m.uci()] for m in board.legal_moves if m.uci() in move_to_id])
+                scores = logits[b, t]
+                best = legal[scores[legal].topk(min(3, len(legal))).indices]
+                top1 += int(best[0] == actual)
+                top3 += int(actual in best)
+                illegal_top1 += int(int(scores.argmax()) not in legal)  # unfiltered top-1 was illegal
+                n += 1
+                board.push_uci(id_to_move[actual])
+
+    return {"top1_legal": top1 / n, "top3_legal": top3 / n, "illegal_top1": illegal_top1 / n}
+
+
 def describe(pos, games, id_to_move):
     board = chess.Board()
     for move_id in games[pos["game"]][:pos["ply"]]:
@@ -90,6 +117,14 @@ def main():
     print(f"test loss {test['loss']:.4f} | perplexity {test['perplexity']:.1f} | "
           f"top1 {test['top1']:.2%} | top3 {test['top3']:.2%}")
 
+    vocab = json.loads((DATA_DIR / "vocab.json").read_text())
+    move_to_id = vocab["move_to_id"]
+    id_to_move = {i: m for m, i in move_to_id.items()}
+    test.update(legal_accuracy(model, test_games, train_args.max_len, args.batch_size, device,
+                               move_to_id, id_to_move))
+    print(f"legal moves only: top1 {test['top1_legal']:.2%} | top3 {test['top3_legal']:.2%} | "
+          f"top-1 illegal before filtering {test['illegal_top1']:.2%} of positions")
+
     # examples: random picks (after the opening) where the model was right / badly wrong
     sample = test_games[:args.example_games]
     positions = collect_positions(model, sample, train_args.max_len, args.batch_size, device, args.min_ply)
@@ -99,12 +134,12 @@ def main():
     picks = {"right": rng.sample(right, min(args.examples, len(right))),
              "wrong": rng.sample(wrong, min(args.examples, len(wrong)))}
 
-    vocab = json.loads((DATA_DIR / "vocab.json").read_text())
-    id_to_move = {i: m for m, i in vocab["move_to_id"].items()}
     lines = [f"# Test results: {run}", "",
              f"- checkpoint epoch {ckpt['epoch']}, {len(test_games)} test games",
              f"- loss {test['loss']:.4f}, perplexity {test['perplexity']:.1f}",
-             f"- top-1 {test['top1']:.2%}, top-3 {test['top3']:.2%}", ""]
+             f"- top-1 {test['top1']:.2%}, top-3 {test['top3']:.2%}",
+             f"- legal moves only: top-1 {test['top1_legal']:.2%}, top-3 {test['top3_legal']:.2%}",
+             f"- before filtering, the top-1 guess was illegal in {test['illegal_top1']:.2%} of positions", ""]
     for kind, title in (("right", "top-1 correct"), ("wrong", "played move not in top 3")):
         lines += [f"## {len(picks[kind])} random examples: {title}", ""] + [describe(q, sample, id_to_move) for q in picks[kind]] + [""]
     report = "\n".join(lines)
