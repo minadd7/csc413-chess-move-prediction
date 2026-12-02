@@ -3,6 +3,8 @@
 - checkpoint epoch 16, 8976 test games
 - loss 2.9124, perplexity 18.4
 - top-1 29.28%, top-3 49.92%
+- legal moves only: top-1 32.11%, top-3 55.26%
+- before filtering, the top-1 guess was illegal in 12.84% of positions
 
 ## 3 random examples: top-1 correct
 
