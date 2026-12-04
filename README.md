@@ -4,6 +4,8 @@ CSC413 Final Project - Mateja Cerovina, Sungmin Cho, Tanush Lahir, Abdul Hadi
 
 We train a decoder-only (causal) transformer to predict the next chess move a human player (rated 2100-2299, 10-15 minute rapid games) would make, given the sequence of moves played so far. We compare it against an LSTM baseline using top-1 and top-3 accuracy.
 
+**Contents:** [Repository Structure](#repository-structure) · [Setup](#setup) · [Model](#model) · [Data](#data) · [Training](#training) · [Results](#results) · [Ethical Considerations](#ethical-considerations) · [Authors and Contributions](#authors-and-contributions)
+
 ## Repository Structure
 
 ```
@@ -29,7 +31,9 @@ pip install -r requirements.txt
 
 ## Model
 
-![Architecture](results/figures/architecture.png)
+<p align="center">
+  <img src="results/figures/architecture.png" alt="Architecture" width="600">
+</p>
 
 The model is a decoder-only (causal) transformer. It reads the moves played so far as a sequence of Universal Chess Interface (UCI) tokens, such as `e2e4` and `e7e5`. Each token is mapped to a learned 256-dimensional vector, and a learned embedding is added so the model knows the order of the moves.
 
@@ -48,7 +52,6 @@ The LSTM baseline also uses 256-dimensional move embeddings. Its two layers read
 ### Test Examples
 
 In test game 466 on move 23, the transformer correctly predicted that Black would move the bishop from e6 to d7 (`e6d7`). It assigned the move 79% probability. In test game 448 on move 27, the transformer gave its highest score to the bishop move `d5c4` with a probability of 25%. Black instead played the king move `g8f8`, which the model gave 1% probability.
-
 
 ## Data
 
@@ -69,11 +72,18 @@ The original archives contain 57,277,181 games. After filtering and removing dup
 
 After truncation, the processed sequences contain 3,425,412 moves. The vocabulary contains 1,897 distinct UCI moves, excluding the start and padding tokens. The 50 most frequent move types account for 27.04% of occurrences, while 126 move types appear fewer than 100 times. The most common move is `g1f3`, which occurs 39,808 times. Promotions occur 7,459 times (0.22% of moves). This uneven distribution suggests that rare moves may be harder to learn.
 
-Across both players in all 44,880 filtered games, the mean Lichess rating is 2175.6 with a standard deviation of 53.8. In total, 67.9% of player appearances are below 2200. The mean absolute rating gap between White and Black is 55.6 points, with a standard deviation of 43.1, so most games are relatively evenly matched. 
-![Player ratings](results/figures/combined_ratings.png) 
-![Rating gaps](results/figures/rating_gap.png)
+Across both players in all 44,880 filtered games, the mean Lichess rating is 2175.6 with a standard deviation of 53.8. In total, 67.9% of player appearances are below 2200. The mean absolute rating gap between White and Black is 55.6 points, with a standard deviation of 43.1, so most games are relatively evenly matched.
 
-The most common time controls were `600+0` (27,796 games, 61.9%), `900+0` (4,087 games, 9.1%), and `600+5` (3,557 games, 7.9%). Most games were played with 10 minutes of initial time per player. This may affect the types of moves played and limits how broadly the results apply to longer time controls. ![Most common time controls](results/figures/time_control_top5.png)
+<p align="center">
+  <img src="results/figures/combined_ratings.png" alt="Player ratings" width="49%">
+  <img src="results/figures/rating_gap.png" alt="Rating gaps" width="49%">
+</p>
+
+The most common time controls were `600+0` (27,796 games, 61.9%), `900+0` (4,087 games, 9.1%), and `600+5` (3,557 games, 7.9%). Most games were played with 10 minutes of initial time per player. This may affect the types of moves played and limits how broadly the results apply to longer time controls.
+
+<p align="center">
+  <img src="results/figures/time_control_top5.png" alt="Most common time controls" width="600">
+</p>
 
 ## Training
 
@@ -94,7 +104,7 @@ We trained with cross-entropy loss and kept the checkpoint with the lowest valid
 We kept the model size fixed and tuned the learning rate, weight decay, dropout, and number of epochs. The final model was chosen by validation loss.
 
 | Learning rate | Weight decay | Dropout | Epochs | Validation loss |
-| --- | --- | --- | --- | ---: |
+| ---: | ---: | ---: | ---: | ---: |
 | 3e-4 | 0.01 | 0 | 20 | 3.485 |
 | 3e-4 | 0.01 | 0.1 | 20 | 3.386 |
 | 3e-4 | 0.01 | 0.1 | 40 | 3.145 |
@@ -112,7 +122,6 @@ For the transformer, raising the learning rate helped the most, and higher weigh
 
 For the LSTM, we tried learning rates of 1e-3, 2e-3, and 3e-3 with weight decay 0.1, and 3e-3 was the best (validation loss 2.912). At these same three settings, the transformer had a lower validation loss every time (2.993, 2.869, and 2.798, compared with 3.182, 3.005, and 2.912 for the LSTM).
 
-
 ## Results
 
 We evaluated both models on the same 8,976 test games. Top-1 accuracy measures how often the model's first choice matches the played move. Top-3 accuracy counts matches among its first three choices. For the filtered scores, we used `python-chess` to rank only legal moves.
@@ -120,7 +129,7 @@ We evaluated both models on the same 8,976 test games. Top-1 accuracy measures h
 | Model | Unfiltered top-1 | Unfiltered top-3 | Legal-only top-1 | Legal-only top-3 |
 | --- | ---: | ---: | ---: | ---: |
 | LSTM baseline | 29.28% | 49.92% | 32.11% | 55.26% |
-| Causal transformer | 32.00% | 53.57% | 34.36% | 57.87% |
+| **Causal transformer** | **32.00%** | **53.57%** | **34.36%** | **57.87%** |
 
 The transformer performed reasonably well given the difficulty of predicting a human decision. Several moves may be reasonable to play at a given position, but our evaluation only counts the one that a human chose. Two players faced with the same board position may choose different moves, so the move history alone may not be enough to predict that choice.
 
@@ -131,7 +140,6 @@ Before filtering, the transformer outperformed the LSTM by 2.72 percentage point
 One potential misuse is cheating in online chess. Players could use the model to get move suggestions during competitive matches and thus gain an unfair advantage. The intended uses are for training and game review after a match.
 
 We trained and tested the models on Lichess rapid games with 10 to 15 minutes of starting time per player and ratings between 2100 and 2299. A limitation is that the models may be less accurate for players at other skill levels or in blitz and classical games. Additionally, the transformer's first prediction was illegal in 10.25% of test positions before filtering, so for training, the player or system would need to check the legality of suggested moves.
-
 
 ## Authors and Contributions
 
