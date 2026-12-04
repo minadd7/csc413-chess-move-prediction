@@ -80,7 +80,39 @@ The most common time controls were `600+0` (27,796 games, 61.9%), `900+0` (4,087
 
 ![Training and validation loss, and validation top-1 and top-3 accuracy for the final transformer](results/figures/curve_lr3e-3-wd02.png)
 
-TODO: hyperparameters and how they were chosen
+We trained with cross-entropy loss and kept the checkpoint with the lowest validation loss. The final transformer used these settings:
+
+| Setting | Value |
+| --- | --- |
+| Optimizer | AdamW |
+| Learning rate | 3e-3 (200 warmup steps, then cosine decay to 0) |
+| Weight decay | 0.2 |
+| Dropout | 0.1 |
+| Batch size | 64 |
+| Epochs | 20 |
+| Gradient clipping | 1.0 |
+
+We kept the model size fixed and tuned the learning rate, weight decay, dropout, and number of epochs. The final model was chosen by validation loss.
+
+| Learning rate | Weight decay | Dropout | Epochs | Validation loss |
+| --- | --- | --- | --- | ---: |
+| 3e-4 | 0.01 | 0 | 20 | 3.485 |
+| 3e-4 | 0.01 | 0.1 | 20 | 3.386 |
+| 3e-4 | 0.01 | 0.1 | 40 | 3.145 |
+| 1e-3 | 0.01 | 0.2 | 20 | 3.068 |
+| 1e-3 | 0.01 | 0.1 | 20 | 3.047 |
+| 1e-3 | 0.1 | 0.1 | 20 | 2.993 |
+| 2e-3 | 0.01 | 0.1 | 20 | 2.947 |
+| 2e-3 | 0.1 | 0.1 | 20 | 2.869 |
+| 2e-3 | 0.1 | 0.1 | 30 | 2.852 |
+| 3e-3 | 0.1 | 0.1 | 20 | 2.798 |
+| 2e-3 | 0.2 | 0.1 | 20 | 2.787 |
+| **3e-3** | **0.2** | **0.1** | **20** | **2.704** |
+
+For the transformer, raising the learning rate helped the most, and higher weight decay reduced overfitting. Training for 30 epochs instead of 20 helped only a little, so we kept 20.
+
+For the LSTM, we tried learning rates of 1e-3, 2e-3, and 3e-3 with weight decay 0.1, and 3e-3 was the best (validation loss 2.912). At these same three settings, the transformer had a lower validation loss every time (2.993, 2.869, and 2.798, compared with 3.182, 3.005, and 2.912 for the LSTM).
+
 
 ## Results
 
@@ -107,6 +139,6 @@ We trained and tested the models on Lichess rapid games with 10 to 15 minutes of
 | Member | Contributions |
 |---|---|
 | Mateja Cerovina | <ul><li>Dataset statistics and analysis</li><li>Architecture figure</li><li>Final report</li><li>README</li></ul> |
-| Sungmin Cho | <ul><li>Model training and hyperparameter tuning</li><li>Training curves</li><li>Architecture figure</li><li>Test-set evaluation</li></ul> |
+| Sungmin Cho | <ul><li>Model training and hyperparameter tuning</li><li>Training curves</li><li>Architecture figure</li><li>Test-set evaluation</li><li>Legal-move filtering</li></ul> |
 | Tanush Lahir | <ul><li>Lichess data preprocessing</li><li>Transformer implementation and testing</li><li>Code cleanup</li><li>Reproducibility checks</li></ul> |
-| Abdul Hadi | <ul><li>LSTM baseline implementation and testing</li><li>Legal-move filtering</li></ul> |
+| Abdul Hadi | <ul><li>LSTM baseline implementation and testing</li></ul> |
