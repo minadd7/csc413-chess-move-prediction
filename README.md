@@ -12,7 +12,6 @@ data/
   processed/      vocabulary and train/val/test token files
 src/              data pipeline, models, training, evaluation
 notebooks/        dataset analysis and plots
-demo/             playable demo
 checkpoints/      saved model weights (not committed)
 results/
   figures/        architecture figure, training curves, result plots
@@ -141,4 +140,4 @@ We trained and tested the models on Lichess rapid games with 10 to 15 minutes of
 | Mateja Cerovina | <ul><li>Dataset statistics and analysis</li><li>Architecture figure</li><li>Final report</li><li>README</li></ul> |
 | Sungmin Cho | <ul><li>Model training and hyperparameter tuning</li><li>Training curves</li><li>Architecture figure</li><li>Test-set evaluation</li><li>Legal-move filtering</li></ul> |
 | Tanush Lahir | <ul><li>Lichess data preprocessing</li><li>Transformer implementation and testing</li><li>Code cleanup</li><li>Reproducibility checks</li></ul> |
-| Abdul Hadi | <ul><li>LSTM baseline implementation and testing</li></ul> |
+| Abdul Hadi | <ul><li>LSTM and GRU baseline implementation and testing</li><li>LSTM training and learning rate tuning</li><li>LSTM and GRU support in the training script</li><li>Colab training notebook</li><li>Lint fixes</li></ul> |
