@@ -13,7 +13,7 @@ data/
   raw/            Lichess .pgn.zst archives (not committed)
   processed/      vocabulary and train/val/test token files
 src/              data pipeline, models, training, evaluation
-notebooks/        dataset analysis and plots
+notebooks/        colab notebook for training on a GPU
 checkpoints/      saved model weights (not committed)
 results/
   figures/        architecture figure, training curves, result plots
