@@ -46,7 +46,7 @@ class RecurrentBaseline(nn.Module):
     def forward(self, tokens: torch.Tensor, state=None, return_state: bool = False):
         """Return logits of shape ``(B, T, V)``.
 
-        ``state`` and ``return_state`` let the demo feed one move at a time
+        ``state`` and ``return_state`` allow feeding one move at a time
         without re-reading the whole game. Training ignores them.
         """
         x = self.dropout(self.embed(tokens))

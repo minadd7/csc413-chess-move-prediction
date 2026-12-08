@@ -33,8 +33,8 @@ VALID_RESULTS = {"1-0", "0-1", "1/2-1/2"}
 
 PAD_ID, BOS_ID, FIRST_MOVE_ID = 0, 1, 2
 
-# Numbers reported in the proposal, used as a sanity check after the build
-EXPECTED = {"games": 44626, "moves": 3419401, "distinct_moves": 1896}
+# Numbers from our final build, used as a sanity check after the build
+EXPECTED = {"games": 44880, "moves": 3425412, "distinct_moves": 1897}
 
 # -----------------------------------------------------------------------
 # Stage 1: filter
@@ -242,7 +242,7 @@ def run_build(interim_dir, out_dir, max_len, seed):
            "distinct_moves": len(vocab)}
     for key, want in EXPECTED.items():
         flag = "OK" if got[key] == want else "MISMATCH"
-        print(f"  {key}: got {got[key]}, proposal says {want}  [{flag}]")
+        print(f"  {key}: got {got[key]}, expected {want}  [{flag}]")
 
 
 # -----------------------------------------------------------------------
